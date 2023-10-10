@@ -46,59 +46,8 @@ You can test server connections from other machines by using the PostgreSQL clie
 sudo apt install postgresql-client
 psql --host your-servers-dns-or-ip --username postgres --password --dbname template1
 ```
-Streaming replication
-PostgreSQL has a nice feature called Streaming Replication which provides the capability to continuously ship and apply the Write-Ahead Log [(WAL) XLOG](http://www.postgresql.org/docs/current/static/wal.html) records to some number of standby servers in order to keep them current. Here is presented a very basic and simple way to replicate a PostgreSQL server (main) to a standby server.
 
-First, create a replication user in the main server to be used from the standby server:
-
-sudo -u postgres createuser --replication -P -e replicator
-Let’s configure the main server to turn on the streaming replication. Open the file /etc/postgresql/*/main/postgresql.conf and make sure you have the following lines:
-
-listen_addresses = '*'
-wal_level = replica
-Also edit the file /etc/postgresql/*/main/pg_hba.conf to add an extra line to allow the standby server connection for replication (that is a special keyword) using the replicator user:
-
-host  replication   replicator   <IP address of the standby>      scram-sha-256
-Restart the service to apply changes:
-
-sudo systemctl restart postgresql
-Now, in the standby server, let’s stop the PostgreSQL service:
-
-sudo systemctl stop postgresql
-Edit the /etc/postgresql/*/main/postgresql.conf to set up hot standby:
-
-hot_standby = on
-Back up the current state of the main server (those commands are still issued on the standby system):
-
-sudo su - postgres
-# backup the current content of the standby server (update the version of your postgres accordingly)
-cp -R /var/lib/postgresql/14/main /var/lib/postgresql/14/main_bak
-# remove all the files in the data directory
-rm -rf /var/lib/postgresql/14/main/*
-pg_basebackup -h <IP address of the main server> -D /var/lib/postgresql/14/main -U replicator -P -v -R
-After the above this will have done a full single pass copying the content of the main database onto the local system being the standby. In the pg_basebackup command the flags represent the following:
-
--h: The hostname or IP address of the main server
--D: The data directory
--U: The user to be used in the operation
--P: Turns on progress reporting
--v: Enables verbose mode
--R: Creates a standby.signal file and appends connection settings to postgresql.auto.conf
-Finally, let’s start the PostgreSQL service on standby server:
-
-sudo systemctl start postgresql
-To make sure it is working, go to the main server and run the following command:
-
-sudo -u postgres psql -c "select * from pg_stat_replication;"
-As mentioned, this is a very simple introduction, there are way more great details in the upstream documentation about the configuration of [replication](https://www.postgresql.org/docs/current/static/runtime-config-replication.html) as well as further [High Availability, Load Balancing, and Replication](https://www.postgresql.org/docs/current/static/high-availability.html).
-
-To test the replication you can now create a test database in the main server and check if it is replicated in the standby server:
-
-sudo -u postgres createdb test # on the main server
-sudo -u postgres psql -c "\l" # on the standby server
-You need to be able to see the test database, that was created on the main server, in the standby server.
-
-Backups
+## Backups
 PostgreSQL databases should be backed up regularly. Refer to the [PostgreSQL Administrator’s Guide](http://www.postgresql.org/docs/current/static/backup.html) for different approaches.
 
 Resources
