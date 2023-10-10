@@ -26,10 +26,10 @@ For details on other parameters, refer to the configuration file or to the [Post
 
 Now that we can connect to our PostgreSQL server, the next step is to set a password for the postgres user. Run the following command at a terminal prompt to connect to the default PostgreSQL template database:
 
-sudo -u postgres psql template1
+`sudo -u postgres psql template1`    
 The above command connects to PostgreSQL database template1 as user postgres. Once you connect to the PostgreSQL server, you will be at an SQL prompt. You can run the following SQL command at the psql prompt to configure the password for the user postgres.
 
-ALTER USER postgres with encrypted password 'your_password';
+`ALTER USER postgres with encrypted password 'your_password';`  
 After configuring the password, edit the file /etc/postgresql/*/main/pg_hba.conf to use scram-sha-256 authentication with the postgres user, allowed for the template1 database, from any system in the local network (which in the example is 192.168.122.1/24) :
 
 hostssl template1       postgres        192.168.122.1/24        scram-sha-256
